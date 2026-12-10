@@ -1,0 +1,189 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum OrderStatus {
+  PENDING
+  PAID
+  EXPIRED
+  CANCELLED
+  REFUND_REQUIRED
+}
+
+enum CouponType {
+  PERCENT
+  FIXED
+}
+
+model Admin {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  createdAt    DateTime @default(now())
+}
+
+model Media {
+  id        String   @id @default(cuid())
+  mime      String
+  data      Bytes
+  createdAt DateTime @default(now())
+}
+
+model Event {
+  id            String       @id @default(cuid())
+  slug          String       @unique
+  title         String
+  startsAt      DateTime
+  venue         String
+  city          String
+  organizerName String
+  description   String       @default("")
+  conditions    String       @default("")
+  posterUrl     String?
+  seoTitle      String?
+  seoDescription String?
+  published     Boolean      @default(false)
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  badges        Badge[]
+  ticketTypes   TicketType[]
+  orders        Order[]
+  coupons       Coupon[]
+
+  @@index([published, startsAt])
+}
+
+model TicketType {
+  id              String      @id @default(cuid())
+  eventId         String
+  event           Event       @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  name            String
+  price           Int
+  quantity        Int
+  sold            Int         @default(0)
+  reserved        Int         @default(0)
+  details         String      @default("")
+  maxPerOrder     Int         @default(10)
+  position        Int         @default(0)
+  active          Boolean     @default(true)
+  soldOutOverride Boolean     @default(false)
+  salesStart      DateTime?
+  salesEnd        DateTime?
+  createdAt       DateTime    @default(now())
+  badges          Badge[]
+  items           OrderItem[]
+  tickets         Ticket[]
+
+  @@index([eventId])
+}
+
+model Coupon {
+  id        String     @id @default(cuid())
+  code      String     @unique
+  type      CouponType
+  value     Int
+  maxUses   Int?
+  usedCount Int        @default(0)
+  expiresAt DateTime?
+  active    Boolean    @default(true)
+  eventId   String?
+  event     Event?     @relation(fields: [eventId], references: [id], onDelete: SetNull)
+  createdAt DateTime   @default(now())
+  orders    Order[]
+}
+
+model Order {
+  id            String      @id @default(cuid())
+  token         String      @unique
+  ref           String      @unique
+  eventId       String
+  event         Event       @relation(fields: [eventId], references: [id])
+  status        OrderStatus @default(PENDING)
+  subtotal      Int
+  discount      Int         @default(0)
+  total         Int
+  couponId      String?
+  coupon        Coupon?     @relation(fields: [couponId], references: [id], onDelete: SetNull)
+  customerName  String?
+  customerEmail String?
+  customerPhone String?
+  country       String?
+  adminNote     String?
+  expiresAt     DateTime
+  paidAt        DateTime?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+  items         OrderItem[]
+  tickets       Ticket[]
+  payments      Payment[]
+
+  @@index([status, expiresAt])
+  @@index([eventId, status])
+  @@index([createdAt])
+}
+
+model OrderItem {
+  id           String     @id @default(cuid())
+  orderId      String
+  order        Order      @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  ticketTypeId String
+  ticketType   TicketType @relation(fields: [ticketTypeId], references: [id])
+  name         String
+  unitPrice    Int
+  quantity     Int
+
+  @@index([orderId])
+}
+
+model Ticket {
+  id           String     @id @default(cuid())
+  code         String     @unique
+  orderId      String
+  order        Order      @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  ticketTypeId String
+  ticketType   TicketType @relation(fields: [ticketTypeId], references: [id])
+  usedAt       DateTime?
+  createdAt    DateTime   @default(now())
+
+  @@index([orderId])
+}
+
+model Payment {
+  id        String   @id @default(cuid())
+  orderId   String
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  reference String   @unique
+  provider  String   @default("geniuspay")
+  method    String
+  amount    Int
+  status    String   @default("pending")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([orderId])
+}
+
+/// Badge promotionnel géré depuis l'admin (« Promo spéciale », « Soirée de gala »…)
+model Badge {
+  id          String       @id @default(cuid())
+  label       String
+  color       String       @default("red")
+  position    Int          @default(0)
+  active      Boolean      @default(true)
+  createdAt   DateTime     @default(now())
+  events      Event[]
+  ticketTypes TicketType[]
+}
+
+/// Réglages du site modifiables depuis l'admin (clé / valeur)
+model Setting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+}

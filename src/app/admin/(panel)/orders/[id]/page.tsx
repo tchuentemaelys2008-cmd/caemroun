@@ -1,0 +1,138 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { PageHeader, Pill } from "@/components/admin/ui";
+import { ConfirmButton } from "@/components/ConfirmButton";
+import { Flash } from "@/components/Flash";
+import { APP_URL } from "@/lib/env";
+import { db } from "@/lib/db";
+import { fcfa, formatDateTime } from "@/lib/format";
+import { ORDER_STATUS, PROVIDER_LABEL } from "@/lib/labels";
+import { cancelOrderAction, markPaidAction, recheckPaymentAction } from "@/app/admin/actions";
+
+export const metadata = { title: "Commande" };
+
+export default async function OrderDetail({
+  params,
+  searchParams,
+}: {
+  params: { id: string };
+  searchParams: { ok?: string; err?: string };
+}) {
+  const o = await db.order.findUnique({
+    where: { id: params.id },
+    include: {
+      event: true,
+      coupon: true,
+      items: true,
+      payments: { orderBy: { createdAt: "desc" } },
+      tickets: { include: { ticketType: true }, orderBy: { createdAt: "asc" } },
+    },
+  });
+  if (!o) notFound();
+  const st = ORDER_STATUS[o.status];
+  const canAct = o.status !== "PAID";
+
+  return (
+    <div className="max-w-4xl space-y-6">
+      <PageHeader
+        title={`Commande ${o.ref}`}
+        back={<Link href="/admin/orders" className="font-medium text-slate-500 hover:text-brand">← Commandes</Link>}
+        actions={<Pill tone={st.tone}>{st.label}</Pill>}
+      />
+
+      <Flash ok={searchParams.ok} err={searchParams.err} />
+      {o.adminNote && <p className="rounded-lg bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-900">{o.adminNote}</p>}
+
+      <div className="grid gap-5 md:grid-cols-2">
+        <section className="card space-y-1.5 text-[13px]">
+          <h2 className="mb-2 text-[14px] font-semibold">Client</h2>
+          <p><span className="text-mute">Nom :</span> {o.customerName ?? "—"}</p>
+          <p><span className="text-mute">E-mail :</span> {o.customerEmail ?? "—"}</p>
+          <p><span className="text-mute">Téléphone :</span> {o.customerPhone ?? "—"}</p>
+          <p><span className="text-mute">Pays :</span> {o.country ?? "—"}</p>
+          <p><span className="text-mute">Créée :</span> {formatDateTime(o.createdAt)}</p>
+          {o.paidAt && <p><span className="text-mute">Payée :</span> {formatDateTime(o.paidAt)}</p>}
+          {o.status === "PENDING" && <p><span className="text-mute">Réservation jusqu'à :</span> {formatDateTime(o.expiresAt)}</p>}
+        </section>
+
+        <section className="card text-[13px]">
+          <h2 className="mb-2 text-[14px] font-semibold">{o.event.title}</h2>
+          <ul className="space-y-1">
+            {o.items.map((i) => (
+              <li key={i.id} className="flex justify-between"><span>{i.quantity} × {i.name}</span><span>{fcfa(i.quantity * i.unitPrice)}</span></li>
+            ))}
+          </ul>
+          {o.discount > 0 && (
+            <p className="mt-2 flex justify-between text-green-700"><span>Coupon {o.coupon?.code}</span><span>− {fcfa(o.discount)}</span></p>
+          )}
+          <p className="mt-3 flex justify-between border-t border-gray-100 pt-3 text-base font-extrabold"><span>Total</span><span className="text-brand">{fcfa(o.total)}</span></p>
+          <p className="mt-3 text-xs text-mute">
+            Page client : <a className="font-bold text-brand" href={`${APP_URL}/orders/${o.token}`} target="_blank" rel="noreferrer">ouvrir les tickets ↗</a>
+          </p>
+        </section>
+      </div>
+
+      <section className="card">
+        <h2 className="mb-3 text-[14px] font-semibold">Paiements</h2>
+        {o.payments.length === 0 ? (
+          <p className="text-sm text-mute">Aucune tentative de paiement.</p>
+        ) : (
+          <table className="w-full text-[13px]">
+            <tbody>
+              {o.payments.map((p) => (
+                <tr key={p.id} className="border-b border-gray-100 last:border-0">
+                  <td className="py-2 font-mono text-xs">{p.reference}</td>
+                  <td className="py-2">{PROVIDER_LABEL[p.provider] ?? p.provider} · {p.method}</td>
+                  <td className="py-2">{fcfa(p.amount)}</td>
+                  <td className="py-2 font-bold">{p.status}</td>
+                  <td className="py-2 text-right text-mute">{formatDateTime(p.createdAt)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+        {canAct && (
+          <div className="mt-4 flex flex-wrap gap-3 border-t border-gray-100 pt-4">
+            {o.payments.length > 0 && (
+              <form action={recheckPaymentAction}>
+                <input type="hidden" name="id" value={o.id} />
+                <button className="btn btn-ghost">Revérifier le paiement</button>
+              </form>
+            )}
+            <form action={markPaidAction}>
+              <input type="hidden" name="id" value={o.id} />
+              <ConfirmButton message="Confirmer que le paiement a bien été reçu ? Les tickets seront générés." className="btn btn-primary">
+                Marquer comme payée
+              </ConfirmButton>
+            </form>
+            {o.status === "PENDING" && (
+              <form action={cancelOrderAction}>
+                <input type="hidden" name="id" value={o.id} />
+                <ConfirmButton message="Annuler cette commande et remettre les places en vente ?" className="btn btn-danger">
+                  Annuler la commande
+                </ConfirmButton>
+              </form>
+            )}
+          </div>
+        )}
+      </section>
+
+      {o.tickets.length > 0 && (
+        <section className="card">
+          <h2 className="mb-3 text-[14px] font-semibold">Tickets ({o.tickets.length})</h2>
+          <table className="w-full text-[13px]">
+            <tbody>
+              {o.tickets.map((t) => (
+                <tr key={t.id} className="border-b border-gray-100 last:border-0">
+                  <td className="py-2 font-mono text-xs">{t.code}</td>
+                  <td className="py-2 font-bold">{t.ticketType.name}</td>
+                  <td className="py-2 text-right">{t.usedAt ? `Scanné le ${formatDateTime(t.usedAt)}` : "Non utilisé"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,69 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+    /* police plus petite sur tout le site (16px → 15px) */
+    font-size: 15px;
+    text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-white text-ink antialiased;
+  }
+  button {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid #dc3330;
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-[13px] font-semibold transition disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply bg-brand text-white shadow-sm hover:bg-brand-dark;
+  }
+  .btn-ghost {
+    @apply border border-slate-300 bg-white text-slate-800 hover:bg-slate-50;
+  }
+  .btn-danger {
+    @apply border border-red-200 bg-white text-red-700 hover:bg-red-50;
+  }
+  .input {
+    @apply w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-[13px] text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-brand focus:ring-2 focus:ring-brand/15;
+  }
+  .label {
+    @apply mb-1 block text-xs font-semibold text-slate-600;
+  }
+  .hint {
+    @apply mt-1 text-xs text-slate-500;
+  }
+  .card {
+    @apply rounded-xl border border-slate-200 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,.04)];
+  }
+  /* tableaux de l'admin */
+  .table-admin {
+    @apply w-full text-[13px];
+  }
+  .table-admin thead {
+    @apply border-b border-slate-200 bg-slate-50 text-left text-xs font-semibold text-slate-500;
+  }
+  .table-admin th {
+    @apply px-4 py-2.5;
+  }
+  .table-admin td {
+    @apply px-4 py-3;
+  }
+  .table-admin tbody tr {
+    @apply border-b border-slate-100 transition-colors last:border-0 hover:bg-slate-50/60;
+  }
+  /* chiffres alignés dans l'admin (Raleway a des chiffres elzéviriens par défaut) */
+  .lining {
+    font-variant-numeric: lining-nums;
+  }
+}
