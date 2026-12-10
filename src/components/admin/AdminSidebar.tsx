@@ -9,6 +9,7 @@ import {
   IconCard,
   IconClose,
   IconDashboard,
+  IconMail,
   IconExternal,
   IconLogout,
   IconMenu,
@@ -37,6 +38,7 @@ const GROUPS: { title: string; items: Item[] }[] = [
     title: "Paramètres",
     items: [
       { href: "/admin/settings/payments", label: "Paiements", icon: IconCard },
+      { href: "/admin/settings/email", label: "E-mails", icon: IconMail },
       { href: "/admin/settings/seo", label: "Référencement (SEO)", icon: IconSearch },
     ],
   },

@@ -1,7 +1,7 @@
-import { APP_URL, SITE_NAME } from "./env";
+import { SITE_NAME, SITE_URL } from "./env";
 
 /** URL absolue à partir d'un chemin ou d'une URL déjà complète */
-export const absoluteUrl = (path: string) => (/^https?:\/\//i.test(path) ? path : `${APP_URL}${path.startsWith("/") ? "" : "/"}${path}`);
+export const absoluteUrl = (path: string) => (/^https?:\/\//i.test(path) ? path : `${SITE_URL}${path.startsWith("/") ? "" : "/"}${path}`);
 
 export const SEO_TITLE_MAX = 60;
 export const SEO_DESC_MAX = 160;
@@ -81,7 +81,7 @@ export const websiteJsonLd = (description: string) => ({
   "@context": "https://schema.org",
   "@type": "WebSite",
   name: SITE_NAME,
-  url: APP_URL,
+  url: SITE_URL,
   description,
   inLanguage: "fr",
 });

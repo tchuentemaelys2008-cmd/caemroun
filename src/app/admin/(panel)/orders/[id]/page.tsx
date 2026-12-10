@@ -3,11 +3,11 @@ import { notFound } from "next/navigation";
 import { PageHeader, Pill } from "@/components/admin/ui";
 import { ConfirmButton } from "@/components/ConfirmButton";
 import { Flash } from "@/components/Flash";
-import { APP_URL } from "@/lib/env";
+import { SITE_URL } from "@/lib/env";
 import { db } from "@/lib/db";
 import { fcfa, formatDateTime } from "@/lib/format";
 import { ORDER_STATUS, PROVIDER_LABEL } from "@/lib/labels";
-import { cancelOrderAction, markPaidAction, recheckPaymentAction } from "@/app/admin/actions";
+import { cancelOrderAction, markPaidAction, recheckPaymentAction, resendTicketsEmailAction } from "@/app/admin/actions";
 
 export const metadata = { title: "Commande" };
 
@@ -67,8 +67,25 @@ export default async function OrderDetail({
           )}
           <p className="mt-3 flex justify-between border-t border-gray-100 pt-3 text-base font-extrabold"><span>Total</span><span className="text-brand">{fcfa(o.total)}</span></p>
           <p className="mt-3 text-xs text-mute">
-            Page client : <a className="font-bold text-brand" href={`${APP_URL}/orders/${o.token}`} target="_blank" rel="noreferrer">ouvrir les tickets ↗</a>
+            Page client : <a className="font-bold text-brand" href={`${SITE_URL}/orders/${o.token}`} target="_blank" rel="noreferrer">ouvrir les tickets ↗</a>
           </p>
+          {o.status === "PAID" && (
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-50 px-3 py-2 text-xs">
+              <span className="text-slate-600">
+                {!o.customerEmail
+                  ? "Pas d'adresse e-mail pour cette commande."
+                  : o.emailSentAt
+                    ? `E-mail des tickets envoyé le ${formatDateTime(o.emailSentAt)} à ${o.customerEmail}`
+                    : `E-mail des tickets pas encore envoyé à ${o.customerEmail}`}
+              </span>
+              {o.customerEmail && (
+                <form action={resendTicketsEmailAction}>
+                  <input type="hidden" name="id" value={o.id} />
+                  <button className="font-semibold text-brand hover:underline">{o.emailSentAt ? "Renvoyer" : "Envoyer maintenant"}</button>
+                </form>
+              )}
+            </div>
+          )}
         </section>
       </div>
 

@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { BadgeRow } from "@/components/BadgeChip";
+import { SiteFooter } from "@/components/SiteFooter";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { Calendar, Pin } from "@/components/icons";
 import { toPublicBadges } from "@/lib/badges";
 import { db } from "@/lib/db";
@@ -14,7 +16,11 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = { alternates: { canonical: "/" } };
 
-export default async function HomePage() {
+/** « Yaoundé, Cameroun » → « Yaoundé » */
+const cityOf = (city: string) => city.split(",")[0].trim();
+const norm = (v: string) => v.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+export default async function HomePage({ searchParams }: { searchParams: { ville?: string } }) {
   const [events, settings] = await Promise.all([
     db.event.findMany({
       where: { published: true, startsAt: { gte: new Date(Date.now() - 12 * 3600_000) } },
@@ -23,6 +29,13 @@ export default async function HomePage() {
     }),
     getSettings(),
   ]);
+
+  // filtre par ville : une pastille par ville où un événement est programmé
+  const cityCount = new Map<string, number>();
+  for (const e of events) cityCount.set(cityOf(e.city), (cityCount.get(cityOf(e.city)) ?? 0) + 1);
+  const cities: [string, number][] = Array.from(cityCount).sort((a, b) => a[0].localeCompare(b[0], "fr"));
+  const selected = cities.find(([c]) => norm(c) === norm(searchParams.ville ?? ""))?.[0] ?? null;
+  const shown = selected ? events.filter((e) => cityOf(e.city) === selected) : events;
 
   return (
     <div className="min-h-screen bg-[#F6F7F8]">
@@ -33,7 +46,10 @@ export default async function HomePage() {
           <Link href="/" className="text-xl font-extrabold tracking-tight">
             Tik<span className="text-brand">{SITE_NAME.replace(/^Tik/i, "") || "Afrik"}</span>
           </Link>
-          <span className="text-[13px] font-semibold text-mute">Billetterie en ligne</span>
+          <div className="flex items-center gap-3">
+            <span className="hidden text-[13px] font-semibold text-mute sm:inline">Billetterie en ligne</span>
+            <ThemeToggle />
+          </div>
         </div>
       </header>
 
@@ -41,14 +57,39 @@ export default async function HomePage() {
         <h1 className="text-[22px] font-extrabold">Événements à venir au Cameroun</h1>
         <p className="mb-5 mt-1 text-[14px] text-mute">Réservez vos tickets en quelques secondes et payez par Mobile Money ou carte bancaire.</p>
 
-        {events.length === 0 ? (
+        {cities.length > 1 && (
+          <nav aria-label="Filtrer par ville" className="-mx-4 mb-5 flex gap-2 overflow-x-auto px-4 pb-1">
+            {[["", "Toutes les villes", events.length] as const, ...cities.map(([c, n]) => [c, c, n] as const)].map(([value, label, n]) => {
+              const active = (selected ?? "") === value;
+              return (
+                <Link
+                  key={value || "all"}
+                  href={value ? `/?ville=${encodeURIComponent(value)}` : "/"}
+                  aria-current={active ? "true" : undefined}
+                  scroll={false}
+                  className={`shrink-0 rounded-full border px-3.5 py-1.5 text-[13px] font-semibold transition ${
+                    active ? "border-brand bg-brand text-white" : "border-gray-200 bg-white text-ink hover:border-brand"
+                  }`}
+                >
+                  {label} <span className={active ? "text-white/80" : "text-mute"}>{n}</span>
+                </Link>
+              );
+            })}
+          </nav>
+        )}
+
+        {shown.length === 0 ? (
           <p className="rounded-xl bg-white p-8 text-center text-mute shadow-card">Aucun événement pour le moment. Revenez bientôt !</p>
         ) : (
           <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {events.map((e) => {
+            {shown.map((e) => {
               const buyable = e.ticketTypes.filter((t) => remaining(t) > 0 && !t.soldOutOverride);
               const from = buyable.length ? Math.min(...buyable.map((t) => t.price)) : null;
               const badges = toPublicBadges(e.badges);
+              // étiquette automatique : il reste moins de 10 % des places
+              const cap = e.ticketTypes.reduce((a, t) => a + t.quantity, 0);
+              const left = e.ticketTypes.reduce((a, t) => a + Math.max(remaining(t), 0), 0);
+              const almostGone = cap > 0 && left > 0 && left / cap <= 0.1;
               return (
                 <li key={e.id}>
                   <Link
@@ -64,7 +105,10 @@ export default async function HomePage() {
                           <img src={e.posterUrl} alt={`Affiche : ${e.title}`} loading="lazy" decoding="async" className="relative mx-auto h-full object-contain" />
                         </>
                       )}
-                      <BadgeRow badges={badges} size="sm" className="absolute left-2.5 top-2.5 z-10 max-w-[85%]" />
+                      <div className="absolute left-2.5 top-2.5 z-10 flex max-w-[85%] flex-wrap gap-1.5">
+                        {almostGone && <span className="rounded-full bg-amber-400 px-2 py-0.5 text-[11px] font-bold text-amber-950">Bientôt épuisé</span>}
+                        <BadgeRow badges={badges} size="sm" />
+                      </div>
                     </div>
                     <div className="space-y-1.5 p-4">
                       <h2 className="text-[16px] font-extrabold leading-tight">{e.title}</h2>
@@ -85,6 +129,7 @@ export default async function HomePage() {
           </ul>
         )}
       </main>
+      <SiteFooter />
     </div>
   );
 }

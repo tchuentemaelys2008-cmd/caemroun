@@ -10,7 +10,7 @@ export const metadata = { title: "Connexion admin", robots: { index: false, foll
 export default async function LoginPage({ searchParams }: { searchParams: { err?: string } }) {
   if (await getSession()) redirect("/admin");
   return (
-    <div className="lining grid min-h-screen bg-[#F4F5F7] font-admin lg:grid-cols-[1fr_480px]">
+    <div className="admin-root lining grid min-h-screen bg-[#F4F5F7] font-admin lg:grid-cols-[1fr_480px]">
       <aside className="relative hidden flex-col justify-between bg-[#15171C] p-12 text-white lg:flex">
         <div className="flex items-center gap-2.5">
           <span className="grid h-9 w-9 place-items-center rounded-lg bg-brand text-[16px] font-extrabold">{SITE_NAME.charAt(0)}</span>

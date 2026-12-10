@@ -2,7 +2,7 @@ import type { Badge, Event } from "@prisma/client";
 import { BadgePicker } from "@/components/admin/BadgePicker";
 import { SeoFields } from "@/components/admin/SeoFields";
 import { Section } from "@/components/admin/ui";
-import { APP_URL, SITE_NAME } from "@/lib/env";
+import { SITE_NAME, SITE_URL } from "@/lib/env";
 import { toLocalInput } from "@/lib/format";
 import { saveEventAction } from "@/app/admin/actions";
 
@@ -81,7 +81,7 @@ export function EventForm({ event, badges }: { event?: EventWithBadges; badges: 
           <SeoFields
             defaultTitle={event?.seoTitle ?? ""}
             defaultDescription={event?.seoDescription ?? ""}
-            siteUrl={APP_URL}
+            siteUrl={SITE_URL}
             siteName={SITE_NAME}
           />
         </div>

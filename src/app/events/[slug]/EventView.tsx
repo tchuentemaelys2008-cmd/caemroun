@@ -20,7 +20,10 @@ import {
   X,
 } from "@/components/icons";
 import { BadgeRow } from "@/components/BadgeChip";
+import { SiteFooter } from "@/components/SiteFooter";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import type { PublicBadge } from "@/lib/badges";
+import { TAGS, type TagKey } from "@/lib/tags";
 import { fcfa, pad2 } from "@/lib/format";
 
 type TicketState = "sold_out" | "almost" | "limited" | "available" | "not_started" | "ended";
@@ -33,6 +36,7 @@ type Ticket = {
   maxPerOrder: number;
   state: TicketState;
   badges: PublicBadge[];
+  tags: TagKey[];
 };
 
 type EventData = {
@@ -215,7 +219,8 @@ export function EventView({ event, tickets, draft }: { event: EventData; tickets
           >
             <ArrowLeft className="h-7 w-7" />
           </button>
-          <div className="flex items-center gap-7">
+          <div className="flex items-center gap-5">
+            <ThemeToggle className="border-transparent" />
             <button onClick={share} aria-label="Partager">
               <Share className="h-6 w-6" />
             </button>
@@ -322,6 +327,7 @@ export function EventView({ event, tickets, draft }: { event: EventData; tickets
           </div>
         </div>
       </main>
+      <SiteFooter />
 
       {/* retour en haut */}
       {showTop && !sheetOpen && (
@@ -453,7 +459,16 @@ function TicketCard({ t, value, onChange }: { t: Ticket; value: number; onChange
         <h3 className="text-[17px] font-extrabold uppercase">{t.name}</h3>
         <Badge state={t.state} />
       </div>
-      {t.badges.length > 0 && <BadgeRow badges={t.badges} size="sm" className="mt-2" />}
+      {(t.tags.length > 0 || t.badges.length > 0) && (
+        <div className="mt-2 flex flex-wrap items-center gap-1.5">
+          {t.tags.map((k) => (
+            <span key={k} className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ring-1 ring-inset ${TAGS[k].chip}`}>
+              {TAGS[k].label}
+            </span>
+          ))}
+          <BadgeRow badges={t.badges} size="sm" />
+        </div>
+      )}
 
       <div className="mt-3 flex items-center justify-between gap-3">
         <p className="text-[20px] font-extrabold">{fcfa(t.price)}</p>

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BadgePicker } from "@/components/admin/BadgePicker";
+import { TAGS } from "@/lib/tags";
 import { PageHeader, Pill, Section } from "@/components/admin/ui";
 import { ConfirmButton } from "@/components/ConfirmButton";
 import { Flash } from "@/components/Flash";
@@ -154,6 +155,21 @@ function TicketFields({ eventId, t, badges }: { eventId: string; t?: TicketWithB
       <div>
         <label className="label">Détails du ticket (affichés dans « Détails du ticket »)</label>
         <textarea name="details" rows={2} defaultValue={t?.details} className="input" placeholder="Ce que comprend ce ticket : placement, boisson offerte…" />
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div>
+          <label className="label" htmlFor={`tag-${t?.id ?? "new"}`}>Étiquette du pass</label>
+          <select id={`tag-${t?.id ?? "new"}`} name="tag" defaultValue={t?.tag ?? ""} className="input">
+            <option value="">Aucune</option>
+            {Object.entries(TAGS).map(([k, v]) => (
+              <option key={k} value={k}>{v.label}</option>
+            ))}
+          </select>
+        </div>
+        <label className="flex items-center gap-2 self-end pb-2 text-[13px] font-medium">
+          <input type="checkbox" name="autoTags" defaultChecked={t ? t.autoTags : true} className="h-4 w-4 accent-[#DC3330]" />
+          Étiquettes automatiques (« Plus demandé »)
+        </label>
       </div>
       <div>
         <label className="label">Badges du ticket (ex : « Promo spéciale »)</label>

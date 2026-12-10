@@ -2,6 +2,7 @@ import type { Coupon, TicketType } from "@prisma/client";
 import { db } from "./db";
 import { MIN_PAYMENT, RESERVATION_MINUTES } from "./env";
 import { fapshiGetStatus } from "./fapshi";
+import { sendOrderTicketsEmail } from "./ticket-email";
 import { gpGetPayment } from "./geniuspay";
 import { newOrderRef, newTicketCode, newToken } from "./ids";
 
@@ -211,6 +212,10 @@ export async function markOrderPaid(orderId: string, opts: { note?: string } = {
       }
       return { already: false };
     });
+    if (!result.already) {
+      // Un échec d'e-mail ne doit jamais annuler une vente : on le journalise, l'admin peut renvoyer le message
+      await sendOrderTicketsEmail(orderId).catch((e) => console.error("[mail] envoi des tickets impossible", orderId, e));
+    }
     return { ...result, refundRequired: false };
   } catch (e) {
     if (e instanceof StockLostError) {

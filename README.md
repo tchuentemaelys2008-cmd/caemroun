@@ -55,6 +55,23 @@ Comment le paiement est géré :
 - Le montant reçu est comparé au total de la commande ; en cas d'écart, la commande n'est pas validée et une note apparaît dans l'admin.
 - Les montants sont envoyés en F CFA (1 XAF = 1 XOF).
 
+## E-mails des tickets (Hostinger)
+
+Après chaque paiement confirmé, le client reçoit un e-mail professionnel : événement, date, lieu, numéro de commande, puis pour chaque ticket son numéro (« Ticket 1 sur 3 »), son **identifiant unique** (`TKT-XXXXXXXXXX`) et son QR code.
+
+1. Dans Hostinger (hPanel → E-mails), créez une boîte du domaine, par exemple `billets@tikafrik.store`.
+2. Dans Vercel, ajoutez `SMTP_HOST=smtp.hostinger.com`, `SMTP_PORT=465`, `SMTP_USER`, `SMTP_PASS` et `MAIL_FROM` (voir `.env.example`), puis redéployez.
+3. Admin → **E-mails** : envoyez-vous un e-mail de test.
+4. Sur une commande payée, le bouton « Renvoyer » de la fiche commande réexpédie les tickets. Un échec d'e-mail n'annule jamais une vente.
+
+Pour que les messages n'arrivent pas en spam, vérifiez dans Hostinger que les enregistrements SPF et DKIM du domaine sont actifs.
+
+## Thème, villes, étiquettes
+
+- Bouton lune / soleil (en-tête du site) : bascule entre le thème clair et le thème **bordeaux**, mémorisé sur l'appareil.
+- L'accueil propose un filtre par ville dès que les événements sont dans plusieurs villes (ville = ce qui précède la virgule dans le champ « Ville »).
+- Étiquettes de pass : choix manuel dans la fiche du ticket (Fortement recommandé, Plus demandé, Meilleure offre) ; automatiques : « Plus demandé » (pass le plus vendu), « Places limitées », « Bientôt épuisé », « Sold out ». Désactivables par ticket.
+
 ## Brancher Fapshi
 
 Fapshi est **désactivé par défaut** : rien ne change pour vos clients tant que vous ne l'activez pas.

@@ -67,3 +67,50 @@
     font-variant-numeric: lining-nums;
   }
 }
+
+/* ───────────── Thème bordeaux (site public uniquement, jamais l'admin) ───────────── */
+html[data-theme="bordeaux"] {
+  color-scheme: dark;
+}
+html[data-theme="bordeaux"] body:not(:has(.admin-root)) {
+  color: #f4f4f5;
+  background: linear-gradient(165deg, #5c0b19 0%, #3b0711 42%, #1c0308 100%) fixed;
+
+  /* pages : le fond vient du dégradé, les cartes restent noires */
+  .min-h-screen.bg-white,
+  .min-h-screen.bg-\[\#F6F7F8\] { background-color: transparent; }
+
+  .bg-white { background-color: #0b0b0d; }
+  .bg-gray-100 { background-color: #1a1a1e; }
+  .bg-gray-200 { background-color: #2a2a30; }
+  .bg-tab { background-color: #141417; }
+  .bg-brand-soft { background-color: rgba(220, 51, 48, 0.2); }
+
+  .text-ink, .text-ink\/90 { color: #f4f4f5; }
+  .text-mute, .text-gray-500, .text-gray-600, .text-gray-700 { color: #b4b4bd; }
+  .text-gray-400 { color: #8d8d97; }
+  .text-brand { color: #ff4a47; }
+
+  .border-gray-100, .border-gray-200, .border-gray-300 { border-color: rgba(255, 255, 255, 0.14); }
+  .shadow-card, .shadow-sheet { box-shadow: 0 8px 30px rgba(0, 0, 0, 0.45); }
+
+  .bg-red-50 { background-color: rgba(220, 51, 48, 0.18); }
+  .text-red-800 { color: #fecaca; }
+  .bg-green-50, .bg-green-100 { background-color: rgba(16, 185, 129, 0.16); }
+  .text-green-700, .text-green-800 { color: #6ee7b7; }
+  .bg-amber-50, .bg-amber-100 { background-color: rgba(245, 158, 11, 0.16); }
+  .text-amber-900 { color: #fde68a; }
+
+  input, select, textarea {
+    background-color: #141417;
+    color: #f4f4f5;
+    border-color: rgba(255, 255, 255, 0.18);
+  }
+  input::placeholder, textarea::placeholder { color: #8d8d97; }
+  .hover\:bg-gray-100:hover { background-color: rgba(255, 255, 255, 0.08); }
+
+  /* étiquettes douces (Fortement recommandé…) lisibles sur fond noir */
+  .ring-1.bg-emerald-50 { background-color: rgba(16, 185, 129, 0.18); color: #6ee7b7; }
+  .ring-1.bg-orange-50 { background-color: rgba(249, 115, 22, 0.18); color: #fdba74; }
+  .ring-1.bg-blue-50 { background-color: rgba(59, 130, 246, 0.18); color: #93c5fd; }
+}

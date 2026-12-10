@@ -11,7 +11,11 @@ import { formatDateTime, fromLocalInput, slugify } from "@/lib/format";
 import { cancelPendingOrder, markOrderPaid, syncOrderPayment } from "@/lib/orders";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
 import { BADGE_COLORS } from "@/lib/badges";
+import { isTagKey } from "@/lib/tags";
 import { fapshiConfigured, saveSettings } from "@/lib/settings";
+import { mailConfigured, sendMail } from "@/lib/mail";
+import { SITE_NAME } from "@/lib/env";
+import { sendOrderTicketsEmail } from "@/lib/ticket-email";
 import { SEO_DESC_MAX } from "@/lib/seo";
 
 /* ───────────── utilitaires ───────────── */
@@ -163,6 +167,8 @@ export async function duplicateEventAction(formData: FormData) {
         soldOutOverride: false,
         salesStart: ticket.salesStart,
         salesEnd: ticket.salesEnd,
+        tag: ticket.tag,
+        autoTags: ticket.autoTags,
         badges: { connect: ticket.badges },
       },
     });
@@ -210,6 +216,8 @@ export async function saveTicketTypeAction(formData: FormData) {
     soldOutOverride: checked(formData, "soldOutOverride"),
     salesStart: fromLocalInput(str(formData, "salesStart")),
     salesEnd: fromLocalInput(str(formData, "salesEnd")),
+    tag: isTagKey(str(formData, "tag")) ? str(formData, "tag") : null,
+    autoTags: checked(formData, "autoTags"),
   };
   const badgeIds = ids(formData, "badgeIds").map((b) => ({ id: b }));
 
@@ -393,4 +401,38 @@ export async function saveSeoSettingsAction(formData: FormData) {
     google_verification: str(formData, "google_verification").slice(0, 200),
   });
   go("/admin/settings/seo", "ok", "Réglages SEO enregistrés.");
+}
+
+/* ───────────── e-mails ───────────── */
+
+export async function resendTicketsEmailAction(formData: FormData) {
+  await requireAdmin();
+  const id = str(formData, "id");
+  try {
+    await sendOrderTicketsEmail(id, { force: true });
+  } catch (e) {
+    console.error("[mail] renvoi impossible", e);
+    go(`/admin/orders/${id}`, "err", e instanceof Error ? `E-mail non envoyé : ${e.message}` : "E-mail non envoyé.");
+  }
+  go(`/admin/orders/${id}`, "ok", "E-mail des tickets envoyé au client.");
+}
+
+export async function sendTestEmailAction(formData: FormData) {
+  await requireAdmin();
+  const here = "/admin/settings/email";
+  const to = str(formData, "to");
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) go(here, "err", "Adresse e-mail invalide.");
+  if (!mailConfigured()) go(here, "err", "Variables SMTP_HOST, SMTP_USER et SMTP_PASS manquantes.");
+  try {
+    await sendMail({
+      to,
+      subject: `Test d'envoi — ${SITE_NAME}`,
+      text: `Cet e-mail confirme que l'envoi depuis ${SITE_NAME} fonctionne.`,
+      html: `<p style="font-family:Arial,sans-serif;font-size:15px">Cet e-mail confirme que l'envoi depuis <strong>${SITE_NAME}</strong> fonctionne ✓</p>`,
+    });
+  } catch (e) {
+    console.error("[mail] test impossible", e);
+    go(here, "err", `Échec de l'envoi : ${e instanceof Error ? e.message : "erreur inconnue"}`);
+  }
+  go(here, "ok", `E-mail de test envoyé à ${to}.`);
 }

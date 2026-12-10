@@ -1,6 +1,6 @@
 import { PageHeader, Pill, Section } from "@/components/admin/ui";
 import { Flash } from "@/components/Flash";
-import { APP_URL } from "@/lib/env";
+import { SITE_URL } from "@/lib/env";
 import { fapshiConfigured, getSettings } from "@/lib/settings";
 import { savePaymentSettingsAction } from "@/app/admin/actions";
 
@@ -52,7 +52,7 @@ export default async function PaymentSettingsPage({ searchParams }: { searchPara
               </li>
               <li>
                 <span className="font-semibold text-slate-900">2. Webhook.</span> Dans le tableau de bord Fapshi, renseignez cette URL pour votre service :
-                <code className="mt-1.5 block select-all break-all rounded bg-white px-2 py-1.5 text-[12px] ring-1 ring-slate-200">{APP_URL}/api/webhooks/fapshi</code>
+                <code className="mt-1.5 block select-all break-all rounded bg-white px-2 py-1.5 text-[12px] ring-1 ring-slate-200">{SITE_URL}/api/webhooks/fapshi</code>
               </li>
               <li>
                 <span className="font-semibold text-slate-900">3. Test.</span> Gardez « Test (sandbox) », activez Fapshi, faites un achat d'essai, puis passez en production quand tout est bon.

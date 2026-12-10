@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import QRCode from "qrcode";
 import { db } from "@/lib/db";
-import { APP_URL } from "@/lib/env";
+import { SITE_URL } from "@/lib/env";
 import { fcfa, formatEventDate } from "@/lib/format";
 import { releaseExpiredOrders, syncOrderPayment } from "@/lib/orders";
 import { Check } from "@/components/icons";
@@ -47,7 +47,7 @@ export default async function OrderPage({
     const qrs = await Promise.all(
       order.tickets.map((t) => QRCode.toDataURL(t.code, { margin: 1, width: 360, errorCorrectionLevel: "M" })),
     );
-    const link = `${APP_URL}/orders/${order.token}`;
+    const link = `${SITE_URL}/orders/${order.token}`;
     const wa = `https://wa.me/?text=${encodeURIComponent(`Mes tickets pour ${order.event.title} : ${link}`)}`;
 
     return (

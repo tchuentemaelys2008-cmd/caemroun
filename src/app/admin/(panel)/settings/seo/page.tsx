@@ -2,7 +2,7 @@ import Link from "next/link";
 import { PageHeader, Pill, Section } from "@/components/admin/ui";
 import { Flash } from "@/components/Flash";
 import { db } from "@/lib/db";
-import { APP_URL } from "@/lib/env";
+import { APP_URL, SITE_URL } from "@/lib/env";
 import { SEO_DESC_MAX, seoAudit } from "@/lib/seo";
 import { getSettings } from "@/lib/settings";
 import { saveSeoSettingsAction } from "@/app/admin/actions";
@@ -16,7 +16,8 @@ export default async function SeoSettingsPage({ searchParams }: { searchParams: 
     db.event.findMany({ where: { published: true }, orderBy: { startsAt: "asc" } }),
   ]);
   const audits = events.map((e) => ({ e, ...seoAudit(e) }));
-  const isLocal = /localhost|127\.0\.0\.1/.test(APP_URL);
+  // APP_URL sert aux retours de paiement : il doit lui aussi pointer vers le vrai domaine
+  const appUrlDiffers = APP_URL !== SITE_URL;
 
   return (
     <div className="max-w-4xl">
@@ -26,9 +27,9 @@ export default async function SeoSettingsPage({ searchParams }: { searchParams: 
       />
       <Flash ok={searchParams.ok} err={searchParams.err} />
 
-      {isLocal && (
+      {appUrlDiffers && (
         <p className="mb-6 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-[13px] font-medium text-amber-900">
-          APP_URL pointe encore vers {APP_URL} : renseignez l'adresse publique du site dans les variables d'environnement, sinon le sitemap et les liens de partage seront faux.
+          Le sitemap et les liens Google utilisent {SITE_URL}. La variable APP_URL (retours de paiement) vaut encore {APP_URL} : mettez-la aussi à {SITE_URL} dans Vercel pour que vos clients reviennent sur le bon domaine.
         </p>
       )}
 
@@ -65,13 +66,13 @@ export default async function SeoSettingsPage({ searchParams }: { searchParams: 
               <li>
                 Sitemap :{" "}
                 <Link href="/sitemap.xml" target="_blank" className="font-semibold text-brand hover:underline">
-                  {APP_URL}/sitemap.xml
+                  {SITE_URL}/sitemap.xml
                 </Link>
               </li>
               <li>
                 Robots :{" "}
                 <Link href="/robots.txt" target="_blank" className="font-semibold text-brand hover:underline">
-                  {APP_URL}/robots.txt
+                  {SITE_URL}/robots.txt
                 </Link>
               </li>
             </ul>

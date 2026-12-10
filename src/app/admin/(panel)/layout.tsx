@@ -13,7 +13,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
   const toRefund = await db.order.count({ where: { status: "REFUND_REQUIRED" } }).catch(() => 0);
 
   return (
-    <div className="lining min-h-screen bg-[#F4F5F7] font-admin text-slate-900">
+    <div className="admin-root lining min-h-screen bg-[#F4F5F7] font-admin text-slate-900">
       <AdminSidebar email={session.email} siteName={SITE_NAME} counts={{ orders: toRefund }} logout={logoutAction} />
       <div className="lg:pl-64">
         <main className="mx-auto max-w-6xl px-4 py-6 lg:px-8 lg:py-8">{children}</main>

@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { toPublicBadges } from "@/lib/badges";
 import { formatEventDate } from "@/lib/format";
 import { availability, isBuyable, releaseExpiredOrders, remaining } from "@/lib/orders";
+import { ticketTags } from "@/lib/tags";
 import { eventJsonLd, jsonLdString, truncate, SEO_DESC_MAX } from "@/lib/seo";
 import { EventView } from "./EventView";
 
@@ -87,6 +88,7 @@ export default async function EventPage({ params }: { params: { slug: string } }
         maxPerOrder: Math.min(t.maxPerOrder, Math.max(remaining(t), 0)),
         state: availability(t, now),
         badges: toPublicBadges(t.badges),
+        tags: ticketTags(t, event.ticketTypes),
       }))}
       />
     </>

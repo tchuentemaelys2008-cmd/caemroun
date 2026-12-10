@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
-import { APP_URL, SITE_NAME } from "@/lib/env";
+import { SITE_NAME, SITE_URL } from "@/lib/env";
 import { absoluteUrl } from "@/lib/seo";
 import { getSettings } from "@/lib/settings";
 
@@ -8,7 +8,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const s = await getSettings();
   const ogImage = s.site_og_image ? [{ url: absoluteUrl(s.site_og_image) }] : undefined;
   return {
-    metadataBase: new URL(APP_URL),
+    metadataBase: new URL(SITE_URL),
     title: { default: `${SITE_NAME} — Billetterie en ligne au Cameroun`, template: `%s | ${SITE_NAME}` },
     description: s.site_description,
     keywords: s.site_keywords.split(",").map((k) => k.trim()).filter(Boolean),
@@ -29,8 +29,13 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="fr">
+    <html lang="fr" suppressHydrationWarning>
       <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `try{var t=localStorage.getItem("tk-theme");if(t==="bordeaux")document.documentElement.dataset.theme=t}catch(e){}`,
+          }}
+        />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
         <link
