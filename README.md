@@ -55,6 +55,13 @@ Comment le paiement est géré :
 - Le montant reçu est comparé au total de la commande ; en cas d'écart, la commande n'est pas validée et une note apparaît dans l'admin.
 - Les montants sont envoyés en F CFA (1 XAF = 1 XOF).
 
+## Domaine, sitemap et partage
+
+- Le site se présente toujours sous `https://tikafrik.store` (`SITE_URL`) : sitemap, canonical, e-mails. Les anciennes adresses (`pne-seven.vercel.app`, `www.tikafrik.store`) sont redirigées en 301 vers ce domaine (variable `REDIRECT_HOSTS` pour changer la liste ; les routes `/api` ne sont jamais redirigées).
+- Dans Vercel, `APP_URL` doit valoir `https://tikafrik.store`.
+- Image de partage (WhatsApp, Facebook, X…) générée automatiquement : une image de marque pour le site, et pour chaque événement une image avec l'affiche, le titre, la date, le lieu et le prix de départ. Pour imposer votre propre image au site, renseignez-la dans Admin → Référencement.
+- Pour vérifier un partage : le débogueur de partage Facebook (developers.facebook.com/tools/debug) ou un simple envoi du lien dans WhatsApp.
+
 ## E-mails des tickets (Hostinger)
 
 Après chaque paiement confirmé, le client reçoit un e-mail professionnel : événement, date, lieu, numéro de commande, puis pour chaque ticket son numéro (« Ticket 1 sur 3 »), son **identifiant unique** (`TKT-XXXXXXXXXX`) et son QR code.
@@ -65,6 +72,15 @@ Après chaque paiement confirmé, le client reçoit un e-mail professionnel : é
 4. Sur une commande payée, le bouton « Renvoyer » de la fiche commande réexpédie les tickets. Un échec d'e-mail n'annule jamais une vente.
 
 Pour que les messages n'arrivent pas en spam, vérifiez dans Hostinger que les enregistrements SPF et DKIM du domaine sont actifs.
+
+## Organisateurs tiers et commission
+
+- Public : page `/vendre` (présentation) → `/espace/inscription`. Compte créé, puis validé par vous (ou automatiquement, au choix).
+- Espace organisateur `/espace` : tableau de bord, ses événements et tickets, ses ventes, contrôle d'entrée limité à ses tickets, profil et numéro de reversement. Il ne voit jamais l'e-mail ni le téléphone des acheteurs.
+- Un événement d'organisateur est soumis à votre validation avant publication (désactivable). Admin → **Organisateurs** : valider les comptes, refuser un événement avec un motif, suspendre un compte (ses événements sont dépubliés).
+- **Commission** : taux par défaut et règles d'inscription dans Admin → Paramètres → *Organisateurs et commission*, taux spécifique possible par organisateur. Le taux est figé sur chaque commande au moment du paiement.
+- **Reversements** : tout l'argent arrive sur votre compte de paiement ; chaque organisateur a un solde (ventes − commission − reversements). Après avoir envoyé l'argent, enregistrez le reversement sur sa fiche : il est prévenu par e-mail.
+- Variable facultative `ADMIN_NOTIFY_EMAIL` : adresse qui reçoit les alertes (nouvelle inscription, événement à valider). Par défaut `CONTACT_EMAIL`.
 
 ## Thème, villes, étiquettes
 

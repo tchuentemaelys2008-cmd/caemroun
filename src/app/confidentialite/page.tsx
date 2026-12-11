@@ -36,8 +36,8 @@ export default function PrivacyPage() {
         <H2>Qui sommes-nous ?</H2>
         <p>
           {SITE_NAME} ({SITE_URL.replace(/^https?:\/\//, "")}) est un site de revente de tickets : nous achetons des pass pour des événements et nous les
-          revendons en ligne. Nous n'organisons pas ces événements ; leur organisation, leur programme et leurs conditions d'accès relèvent de leurs
-          organisateurs.
+          revendons en ligne. Nous hébergeons aussi des événements d'organisateurs indépendants, dont nous encaissons les ventes moyennant une
+          commission. Nous n'organisons pas ces événements ; leur programme et leurs conditions d'accès relèvent de leurs organisateurs.
         </p>
 
         <H2>Les données que nous collectons</H2>
@@ -74,7 +74,8 @@ export default function PrivacyPage() {
         <ul className="list-disc space-y-1 pl-5">
           <li>nos prestataires de paiement (GeniusPay, Fapshi) ;</li>
           <li>notre hébergeur et notre base de données, pour faire fonctionner le site ;</li>
-          <li>notre messagerie, pour l'envoi de vos tickets par e-mail.</li>
+          <li>notre messagerie, pour l'envoi de vos tickets par e-mail ;</li>
+          <li>l'organisateur de l'événement : il voit vos nom et prénom sur ses ventes pour contrôler l'entrée, mais ni votre e-mail ni votre téléphone.</li>
         </ul>
         <p className="mt-2">Nous ne vendons pas vos données et ne les cédons pas à des fins publicitaires.</p>
 

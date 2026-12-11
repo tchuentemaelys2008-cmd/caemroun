@@ -2,6 +2,8 @@ import type { Coupon, TicketType } from "@prisma/client";
 import { db } from "./db";
 import { MIN_PAYMENT, RESERVATION_MINUTES } from "./env";
 import { fapshiGetStatus } from "./fapshi";
+import { commissionOf, effectiveRate } from "./commission";
+import { getSettings } from "./settings";
 import { sendOrderTicketsEmail } from "./ticket-email";
 import { gpGetPayment } from "./geniuspay";
 import { newOrderRef, newTicketCode, newToken } from "./ids";
@@ -173,6 +175,17 @@ export async function cancelPendingOrder(orderId: string) {
 /* ───────────── Confirmation d'un paiement ───────────── */
 
 export async function markOrderPaid(orderId: string, opts: { note?: string } = {}) {
+  // Commission de TikAfrik, figée au moment du paiement (un changement de taux plus tard ne touche pas les ventes passées)
+  let commission: { commissionRate: number; commissionAmount: number } | null = null;
+  const meta = await db.order.findUnique({
+    where: { id: orderId },
+    select: { total: true, event: { select: { organizerId: true, organizer: { select: { commissionRate: true } } } } },
+  });
+  if (meta?.event.organizerId) {
+    const rate = effectiveRate(meta.event.organizer?.commissionRate, await getSettings());
+    commission = { commissionRate: rate, commissionAmount: commissionOf(meta.total, rate) };
+  }
+
   try {
     const result = await db.$transaction(async (tx) => {
       // Verrou sur la ligne : webhook + vérification manuelle ne peuvent pas passer en même temps
@@ -183,7 +196,7 @@ export async function markOrderPaid(orderId: string, opts: { note?: string } = {
 
       await tx.order.update({
         where: { id: orderId },
-        data: { status: "PAID", paidAt: new Date(), ...(opts.note ? { adminNote: opts.note } : {}) },
+        data: { status: "PAID", paidAt: new Date(), ...(commission ?? {}), ...(opts.note ? { adminNote: opts.note } : {}) },
       });
 
       for (const it of order.items) {

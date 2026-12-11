@@ -1,20 +1,22 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { SITE_NAME, SITE_URL } from "@/lib/env";
-import { absoluteUrl } from "@/lib/seo";
+import { absoluteUrl, OG_DEFAULTS, OG_SIZE } from "@/lib/seo";
 import { getSettings } from "@/lib/settings";
 
 export async function generateMetadata(): Promise<Metadata> {
   const s = await getSettings();
-  const ogImage = s.site_og_image ? [{ url: absoluteUrl(s.site_og_image) }] : undefined;
+  // image choisie dans l'admin, sinon image générée automatiquement (app/opengraph-image.tsx)
+  const ogImage = s.site_og_image ? [{ url: absoluteUrl(s.site_og_image) }] : [{ url: "/opengraph-image", ...OG_SIZE, alt: `${SITE_NAME} — Billetterie en ligne au Cameroun` }];
+  const title = `${SITE_NAME} — Billetterie en ligne au Cameroun`;
   return {
     metadataBase: new URL(SITE_URL),
-    title: { default: `${SITE_NAME} — Billetterie en ligne au Cameroun`, template: `%s | ${SITE_NAME}` },
+    title: { default: title, template: `%s | ${SITE_NAME}` },
     description: s.site_description,
     keywords: s.site_keywords.split(",").map((k) => k.trim()).filter(Boolean),
     applicationName: SITE_NAME,
-    openGraph: { type: "website", locale: "fr_FR", siteName: SITE_NAME, images: ogImage },
-    twitter: { card: "summary_large_image", images: ogImage?.map((i) => i.url) },
+    openGraph: { ...OG_DEFAULTS, type: "website", title, description: s.site_description, images: ogImage },
+    twitter: { card: "summary_large_image", title, description: s.site_description, images: ogImage.map((i) => i.url) },
     robots: { index: true, follow: true },
     verification: s.google_verification ? { google: s.google_verification } : undefined,
     formatDetection: { telephone: false },

@@ -8,9 +8,19 @@ import { saveEventAction } from "@/app/admin/actions";
 
 type EventWithBadges = Event & { badges: Pick<Badge, "id">[] };
 
-export function EventForm({ event, badges }: { event?: EventWithBadges; badges: Badge[] }) {
+type Props = {
+  event?: EventWithBadges & { submittedAt?: Date | null; reviewNote?: string | null };
+  badges?: Badge[];
+  /** Action d'enregistrement (admin par défaut) */
+  action?: (formData: FormData) => void | Promise<void>;
+  /** Présent dans l'espace organisateur : nom imposé, pas de badges, publication soumise à validation */
+  organizer?: { orgName: string; reviewRequired: boolean };
+};
+
+export function EventForm({ event, badges = [], action = saveEventAction, organizer }: Props) {
+  const awaitingReview = !!organizer?.reviewRequired && !event?.published;
   return (
-    <form action={saveEventAction} encType="multipart/form-data" className="space-y-8">
+    <form action={action} encType="multipart/form-data" className="space-y-8">
       {event && <input type="hidden" name="id" value={event.id} />}
 
       <Section title="Informations" description="Ce que vos clients voient en haut de la page de l'événement.">
@@ -38,17 +48,27 @@ export function EventForm({ event, badges }: { event?: EventWithBadges; badges: 
             </div>
             <div className="sm:col-span-2">
               <label className="label" htmlFor="organizerName">Organisateur</label>
-              <input id="organizerName" name="organizerName" required defaultValue={event?.organizerName} className="input" />
+              <input
+                id="organizerName"
+                name="organizerName"
+                required
+                defaultValue={organizer ? organizer.orgName : event?.organizerName}
+                readOnly={!!organizer}
+                className={`input ${organizer ? "bg-slate-50 text-slate-500" : ""}`}
+              />
+              {organizer && <p className="hint">Le nom de votre organisation, modifiable dans « Mon profil ».</p>}
             </div>
           </div>
         </div>
       </Section>
 
+      {!organizer && (
       <Section title="Badges" description="Mettez l'événement en avant : « Promo spéciale », « Soirée de gala »… Les badges se créent dans la page Badges.">
         <div className="card">
           <BadgePicker badges={badges} selected={event?.badges.map((b) => b.id)} />
         </div>
       </Section>
+      )}
 
       <Section title="Affiche" description="Image affichée sur l'accueil et en haut de la page. Format paysage recommandé.">
         <div className="card grid gap-4 sm:grid-cols-2">
@@ -87,13 +107,30 @@ export function EventForm({ event, badges }: { event?: EventWithBadges; badges: 
         </div>
       </Section>
 
-      <Section title="Publication">
-        <div className="card flex flex-wrap items-center justify-between gap-4">
-          <label className="flex items-center gap-2.5 text-[13px] font-medium">
-            <input type="checkbox" name="published" defaultChecked={event?.published} className="h-4 w-4 accent-[#DC3330]" />
-            Publié : visible sur le site et dans Google
-          </label>
-          <button className="btn btn-primary">{event ? "Enregistrer l'événement" : "Créer l'événement"}</button>
+      <Section
+        title="Publication"
+        description={
+          organizer?.reviewRequired
+            ? "Votre événement est relu par l'équipe TikAfrik avant d'apparaître sur le site."
+            : undefined
+        }
+      >
+        <div className="card space-y-3">
+          {event?.reviewNote && !event.published && (
+            <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-[13px] text-red-800">
+              <strong>Refusé :</strong> {event.reviewNote}
+            </p>
+          )}
+          {event?.submittedAt && !event.published && (
+            <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[13px] text-amber-900">En attente de validation par l'équipe TikAfrik.</p>
+          )}
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <label className="flex items-center gap-2.5 text-[13px] font-medium">
+              <input type="checkbox" name="published" defaultChecked={event?.published || !!event?.submittedAt} className="h-4 w-4 accent-[#DC3330]" />
+              {awaitingReview ? "Soumettre à la validation pour publication" : "Publié : visible sur le site et dans Google"}
+            </label>
+            <button className="btn btn-primary">{event ? "Enregistrer l'événement" : "Créer l'événement"}</button>
+          </div>
         </div>
       </Section>
     </form>

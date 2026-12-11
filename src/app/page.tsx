@@ -9,12 +9,20 @@ import { db } from "@/lib/db";
 import { SITE_NAME } from "@/lib/env";
 import { fcfa, formatEventDate } from "@/lib/format";
 import { remaining } from "@/lib/orders";
-import { jsonLdString, websiteJsonLd } from "@/lib/seo";
+import { absoluteUrl, jsonLdString, OG_DEFAULTS, OG_SIZE, websiteJsonLd } from "@/lib/seo";
 import { getSettings } from "@/lib/settings";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { alternates: { canonical: "/" } };
+export async function generateMetadata(): Promise<Metadata> {
+  const s = await getSettings();
+  const title = `${SITE_NAME} — Billetterie en ligne au Cameroun`;
+  const images = s.site_og_image ? [{ url: absoluteUrl(s.site_og_image) }] : [{ url: "/opengraph-image", ...OG_SIZE, alt: title }];
+  return {
+    alternates: { canonical: "/" },
+    openGraph: { ...OG_DEFAULTS, type: "website", url: "/", title, description: s.site_description, images },
+  };
+}
 
 /** « Yaoundé, Cameroun » → « Yaoundé » */
 const cityOf = (city: string) => city.split(",")[0].trim();
@@ -47,7 +55,7 @@ export default async function HomePage({ searchParams }: { searchParams: { ville
             Tik<span className="text-brand">{SITE_NAME.replace(/^Tik/i, "") || "Afrik"}</span>
           </Link>
           <div className="flex items-center gap-3">
-            <span className="hidden text-[13px] font-semibold text-mute sm:inline">Billetterie en ligne</span>
+            <Link href="/vendre" className="text-[13px] font-semibold text-mute hover:text-brand">Vendre mes tickets</Link>
             <ThemeToggle />
           </div>
         </div>

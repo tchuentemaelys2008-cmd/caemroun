@@ -15,7 +15,7 @@ const TZ_OFFSET = 3600_000; // heure du Cameroun (UTC+1)
 export default async function Dashboard() {
   await releaseExpiredOrders();
   const since = new Date(Date.now() - DAYS * 24 * 3600_000);
-  const [paid, pending, refunds, events, recent, lastPaid, providers] = await Promise.all([
+  const [paid, pending, refunds, events, recent, lastPaid, providers, commission] = await Promise.all([
     db.order.aggregate({ where: { status: "PAID" }, _sum: { total: true }, _count: true }),
     db.order.count({ where: { status: "PENDING" } }),
     db.order.count({ where: { status: "REFUND_REQUIRED" } }),
@@ -23,6 +23,7 @@ export default async function Dashboard() {
     db.order.findMany({ orderBy: { createdAt: "desc" }, take: 8, include: { event: true } }),
     db.order.findMany({ where: { status: "PAID", paidAt: { gte: since } }, select: { total: true, paidAt: true } }),
     enabledProviders(),
+    db.order.aggregate({ where: { status: "PAID" }, _sum: { commissionAmount: true } }),
   ]);
   const ticketsSold = events.reduce((s, e) => s + e.ticketTypes.reduce((a, t) => a + t.sold, 0), 0);
 
@@ -76,10 +77,11 @@ export default async function Dashboard() {
         </Link>
       )}
 
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
         <StatCard label="Chiffre d'affaires" value={fcfa(paid._sum.total ?? 0)} />
         <StatCard label="Commandes payées" value={String(paid._count)} />
         <StatCard label="Tickets vendus" value={String(ticketsSold)} />
+        <StatCard label="Commission organisateurs" value={fcfa(commission._sum.commissionAmount ?? 0)} />
         <StatCard label="Paiements en attente" value={String(pending)} tone={pending > 0 ? "warn" : "default"} />
       </div>
 

@@ -16,7 +16,10 @@ import { fapshiConfigured, saveSettings } from "@/lib/settings";
 import { mailConfigured, sendMail } from "@/lib/mail";
 import { SITE_NAME } from "@/lib/env";
 import { sendOrderTicketsEmail } from "@/lib/ticket-email";
+import { organizerBalance } from "@/lib/commission";
+import { notify } from "@/lib/notify";
 import { SEO_DESC_MAX } from "@/lib/seo";
+import { deleteEvent, deleteTicketType, saveEvent, saveTicketType } from "@/lib/event-ops";
 
 /* ───────────── utilitaires ───────────── */
 
@@ -52,69 +55,17 @@ export async function logoutAction() {
 
 /* ───────────── événements ───────────── */
 
+const ADMIN_CTX = { base: "/admin/events" };
+
+
 export async function saveEventAction(formData: FormData) {
   await requireAdmin();
-  const id = str(formData, "id");
-  const here = id ? `/admin/events/${id}` : "/admin/events/new";
-
-  const title = str(formData, "title");
-  const venue = str(formData, "venue");
-  const city = str(formData, "city");
-  const organizerName = str(formData, "organizerName");
-  const startsAt = fromLocalInput(str(formData, "startsAt"));
-  const slug = slugify(str(formData, "slug") || title);
-  if (!title || !venue || !city || !organizerName || !startsAt || !slug) {
-    go(here, "err", "Titre, date, lieu, ville et organisateur sont obligatoires.");
-  }
-
-  // Affiche : fichier envoyé (stocké en base) ou lien
-  let posterUrl: string | null = str(formData, "posterUrl") || null;
-  const file = formData.get("poster");
-  if (file instanceof File && file.size > 0) {
-    if (!file.type.startsWith("image/")) go(here, "err", "L'affiche doit être une image (JPG, PNG, WebP).");
-    if (file.size > 3_000_000) go(here, "err", "L'affiche est trop lourde (3 Mo maximum).");
-    const media = await db.media.create({ data: { mime: file.type, data: Buffer.from(await file.arrayBuffer()) } });
-    posterUrl = `/api/media/${media.id}`;
-  }
-
-  const data = {
-    title,
-    slug,
-    startsAt: startsAt!,
-    venue,
-    city,
-    organizerName,
-    description: String(formData.get("description") ?? "").trim(),
-    conditions: String(formData.get("conditions") ?? "").trim(),
-    published: checked(formData, "published"),
-    posterUrl,
-    seoTitle: str(formData, "seoTitle").slice(0, 120) || null,
-    seoDescription: str(formData, "seoDescription").slice(0, 300) || null,
-  };
-  const badgeIds = ids(formData, "badgeIds");
-
-  let savedId = id;
-  try {
-    if (id) await db.event.update({ where: { id }, data: { ...data, badges: { set: badgeIds.map((b) => ({ id: b })) } } });
-    else savedId = (await db.event.create({ data: { ...data, badges: { connect: badgeIds.map((b) => ({ id: b })) } } })).id;
-  } catch (e) {
-    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") {
-      go(here, "err", "Ce lien (slug) est déjà utilisé par un autre événement.");
-    }
-    throw e;
-  }
-  go(`/admin/events/${savedId}`, "ok", id ? "Événement enregistré." : "Événement créé. Ajoutez maintenant les types de tickets.");
+  await saveEvent(formData, ADMIN_CTX);
 }
 
 export async function deleteEventAction(formData: FormData) {
   await requireAdmin();
-  const id = str(formData, "id");
-  const orders = await db.order.count({ where: { eventId: id } });
-  if (orders > 0) {
-    go(`/admin/events/${id}`, "err", "Cet événement a des commandes : dépubliez-le plutôt que de le supprimer.");
-  }
-  await db.event.delete({ where: { id } });
-  go("/admin/events", "ok", "Événement supprimé.");
+  await deleteEvent(formData, ADMIN_CTX);
 }
 
 export async function duplicateEventAction(formData: FormData) {
@@ -179,72 +130,15 @@ export async function duplicateEventAction(formData: FormData) {
 
 /* ───────────── types de tickets ───────────── */
 
-const ticketSchema = z.object({
-  name: z.string().trim().min(1, "Le nom du ticket est obligatoire").max(60),
-  price: z.coerce
-    .number()
-    .int()
-    .min(0)
-    .max(10_000_000)
-    .refine((p) => p === 0 || p >= 200, "Le prix doit être 0 (gratuit) ou d'au moins 200 F CFA"),
-  quantity: z.coerce.number().int().min(0, "Quantité invalide").max(1_000_000),
-  maxPerOrder: z.coerce.number().int().min(1).max(100),
-  position: z.coerce.number().int().min(0).max(999),
-  details: z.string().max(2000),
-});
 
 export async function saveTicketTypeAction(formData: FormData) {
   await requireAdmin();
-  const id = str(formData, "id");
-  const eventId = str(formData, "eventId");
-  const here = `/admin/events/${eventId}`;
-
-  const parsed = ticketSchema.safeParse({
-    name: formData.get("name"),
-    price: formData.get("price"),
-    quantity: formData.get("quantity"),
-    maxPerOrder: formData.get("maxPerOrder") || 10,
-    position: formData.get("position") || 0,
-    details: String(formData.get("details") ?? "").trim(),
-  });
-  if (!parsed.success) go(here, "err", parsed.error.issues[0]?.message ?? "Données invalides");
-  const d = parsed.data;
-
-  const data = {
-    ...d,
-    active: checked(formData, "active"),
-    soldOutOverride: checked(formData, "soldOutOverride"),
-    salesStart: fromLocalInput(str(formData, "salesStart")),
-    salesEnd: fromLocalInput(str(formData, "salesEnd")),
-    tag: isTagKey(str(formData, "tag")) ? str(formData, "tag") : null,
-    autoTags: checked(formData, "autoTags"),
-  };
-  const badgeIds = ids(formData, "badgeIds").map((b) => ({ id: b }));
-
-  if (id) {
-    const current = await db.ticketType.findUnique({ where: { id } });
-    if (!current) go(here, "err", "Ticket introuvable.");
-    const taken = current.sold + current.reserved;
-    if (d.quantity < taken) {
-      go(here, "err", `La quantité ne peut pas être inférieure à ${taken} (déjà vendus ou réservés).`);
-    }
-    await db.ticketType.update({ where: { id }, data: { ...data, badges: { set: badgeIds } } });
-    go(here, "ok", `« ${d.name} » enregistré.`);
-  }
-  await db.ticketType.create({ data: { ...data, eventId, badges: { connect: badgeIds } } });
-  go(here, "ok", `« ${d.name} » ajouté.`);
+  await saveTicketType(formData, ADMIN_CTX);
 }
 
 export async function deleteTicketTypeAction(formData: FormData) {
   await requireAdmin();
-  const id = str(formData, "id");
-  const eventId = str(formData, "eventId");
-  const used = await db.orderItem.count({ where: { ticketTypeId: id } });
-  if (used > 0) {
-    go(`/admin/events/${eventId}`, "err", "Ce ticket a déjà été commandé : désactivez-le plutôt que de le supprimer.");
-  }
-  await db.ticketType.delete({ where: { id } });
-  go(`/admin/events/${eventId}`, "ok", "Type de ticket supprimé.");
+  await deleteTicketType(formData, ADMIN_CTX);
 }
 
 /* ───────────── coupons ───────────── */
@@ -435,4 +329,122 @@ export async function sendTestEmailAction(formData: FormData) {
     go(here, "err", `Échec de l'envoi : ${e instanceof Error ? e.message : "erreur inconnue"}`);
   }
   go(here, "ok", `E-mail de test envoyé à ${to}.`);
+}
+
+/* ───────────── organisateurs ───────────── */
+
+export async function setOrganizerStatusAction(formData: FormData) {
+  await requireAdmin();
+  const id = str(formData, "id");
+  const status = str(formData, "status");
+  const here = `/admin/organizers/${id}`;
+  if (!["ACTIVE", "SUSPENDED"].includes(status)) go(here, "err", "Statut invalide.");
+  const o = await db.organizer.findUnique({ where: { id } });
+  if (!o) go("/admin/organizers", "err", "Organisateur introuvable.");
+
+  await db.organizer.update({ where: { id }, data: { status: status as "ACTIVE" | "SUSPENDED" } });
+  if (status === "SUSPENDED") {
+    // un compte suspendu disparaît du site tout de suite
+    await db.event.updateMany({ where: { organizerId: id }, data: { published: false } });
+    go(here, "ok", "Compte suspendu : ses événements ne sont plus publiés.");
+  }
+  if (o.status === "PENDING") {
+    await notify(o.email, "Votre compte organisateur est actif", [`Bonjour ${o.name},`, "Votre compte organisateur TikAfrik est validé : vous pouvez créer votre événement et commencer à vendre."], {
+      label: "Ouvrir mon espace",
+      path: "/espace/connexion",
+    });
+  }
+  go(here, "ok", "Compte activé.");
+}
+
+export async function saveOrganizerTermsAction(formData: FormData) {
+  await requireAdmin();
+  const id = str(formData, "id");
+  const raw = str(formData, "commissionRate");
+  const rate = raw === "" ? null : Number(raw);
+  if (rate !== null && (!Number.isInteger(rate) || rate < 0 || rate > 100)) go(`/admin/organizers/${id}`, "err", "La commission doit être un entier entre 0 et 100.");
+  await db.organizer.update({ where: { id }, data: { commissionRate: rate, note: str(formData, "note").slice(0, 1000) || null } });
+  go(`/admin/organizers/${id}`, "ok", "Conditions enregistrées. Elles s'appliquent aux prochaines ventes ; les ventes passées gardent leur taux.");
+}
+
+export async function recordPayoutAction(formData: FormData) {
+  await requireAdmin();
+  const organizerId = str(formData, "organizerId");
+  const here = `/admin/organizers/${organizerId}`;
+  const amount = Number(str(formData, "amount"));
+  if (!Number.isInteger(amount) || amount <= 0) go(here, "err", "Montant invalide.");
+  const o = await db.organizer.findUnique({ where: { id: organizerId } });
+  if (!o) go("/admin/organizers", "err", "Organisateur introuvable.");
+  const { balance } = await organizerBalance(organizerId);
+  if (amount > balance) go(here, "err", `Ce montant dépasse le solde à reverser (${balance.toLocaleString("fr-FR")} F CFA).`);
+
+  await db.payout.create({
+    data: {
+      organizerId,
+      amount,
+      method: str(formData, "method").slice(0, 60) || null,
+      reference: str(formData, "reference").slice(0, 100) || null,
+      note: str(formData, "note").slice(0, 300) || null,
+    },
+  });
+  await notify(o.email, "Reversement effectué", [`Bonjour ${o.name},`, `Nous venons de vous reverser ${amount.toLocaleString("fr-FR")} F CFA${o.payoutNumber ? ` sur ${o.payoutMethod ?? "votre compte"} (${o.payoutNumber})` : ""}.`], {
+    label: "Voir mes reversements",
+    path: "/espace/payouts",
+  });
+  go(here, "ok", "Reversement enregistré.");
+}
+
+export async function deletePayoutAction(formData: FormData) {
+  await requireAdmin();
+  const p = await db.payout.findUnique({ where: { id: str(formData, "id") } });
+  if (!p) go("/admin/organizers", "err", "Reversement introuvable.");
+  await db.payout.delete({ where: { id: p.id } });
+  go(`/admin/organizers/${p.organizerId}`, "ok", "Reversement supprimé (correction d'une erreur de saisie).");
+}
+
+export async function saveOrganizerSettingsAction(formData: FormData) {
+  await requireAdmin();
+  const rate = Number(str(formData, "commission_default"));
+  if (!Number.isInteger(rate) || rate < 0 || rate > 100) go("/admin/settings/organizers", "err", "La commission doit être un entier entre 0 et 100.");
+  await saveSettings({
+    commission_default: String(rate),
+    organizers_open: checked(formData, "organizers_open") ? "true" : "false",
+    organizers_auto_approve: checked(formData, "organizers_auto_approve") ? "true" : "false",
+    organizers_review_events: checked(formData, "organizers_review_events") ? "true" : "false",
+  });
+  go("/admin/settings/organizers", "ok", "Réglages enregistrés.");
+}
+
+/* ───────────── validation des événements d'organisateurs ───────────── */
+
+export async function approveEventAction(formData: FormData) {
+  await requireAdmin();
+  const id = str(formData, "id");
+  const e = await db.event.findUnique({ where: { id }, include: { organizer: true } });
+  if (!e) go("/admin/events", "err", "Événement introuvable.");
+  await db.event.update({ where: { id }, data: { published: true, submittedAt: null, reviewNote: null } });
+  if (e.organizer) {
+    await notify(e.organizer.email, `Votre événement est publié : ${e.title}`, [`Bonjour ${e.organizer.name},`, `« ${e.title} » est validé et visible sur TikAfrik : les ventes peuvent commencer.`], {
+      label: "Voir l'événement",
+      path: `/events/${e.slug}`,
+    });
+  }
+  go(`/admin/events/${id}`, "ok", "Événement validé et publié.");
+}
+
+export async function rejectEventAction(formData: FormData) {
+  await requireAdmin();
+  const id = str(formData, "id");
+  const reason = str(formData, "reason").slice(0, 500);
+  if (reason.length < 5) go(`/admin/events/${id}`, "err", "Expliquez brièvement le refus : l'organisateur le verra.");
+  const e = await db.event.findUnique({ where: { id }, include: { organizer: true } });
+  if (!e) go("/admin/events", "err", "Événement introuvable.");
+  await db.event.update({ where: { id }, data: { published: false, submittedAt: null, reviewNote: reason } });
+  if (e.organizer) {
+    await notify(e.organizer.email, `Votre événement doit être modifié : ${e.title}`, [`Bonjour ${e.organizer.name},`, `« ${e.title} » n'a pas pu être publié : ${reason}`, "Corrigez-le puis soumettez-le à nouveau."], {
+      label: "Modifier l'événement",
+      path: `/espace/events/${id}`,
+    });
+  }
+  go(`/admin/events/${id}`, "ok", "Événement refusé : l'organisateur a été prévenu.");
 }

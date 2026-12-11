@@ -17,18 +17,24 @@ import {
   IconReceipt,
   IconScan,
   IconSearch,
+  IconUser,
+  IconUsers,
+  IconWallet,
 } from "./icons";
 
 type Icon = ComponentType<SVGProps<SVGSVGElement>>;
-type Item = { href: string; label: string; icon: Icon; exact?: boolean; count?: "orders" };
+type Item = { href: string; label: string; icon: Icon; exact?: boolean; count?: "orders" | "organizers" };
 
-const GROUPS: { title: string; items: Item[] }[] = [
+type Group = { title: string; items: Item[] };
+
+const ADMIN_GROUPS: Group[] = [
   { title: "Pilotage", items: [{ href: "/admin", label: "Tableau de bord", icon: IconDashboard, exact: true }] },
   {
     title: "Billetterie",
     items: [
       { href: "/admin/events", label: "Événements", icon: IconCalendar },
       { href: "/admin/orders", label: "Commandes", icon: IconReceipt, count: "orders" },
+      { href: "/admin/organizers", label: "Organisateurs", icon: IconUsers, count: "organizers" },
       { href: "/admin/coupons", label: "Coupons", icon: IconPercent },
       { href: "/admin/badges", label: "Badges", icon: IconBadge },
       { href: "/admin/checkin", label: "Contrôle d'entrée", icon: IconScan },
@@ -38,8 +44,28 @@ const GROUPS: { title: string; items: Item[] }[] = [
     title: "Paramètres",
     items: [
       { href: "/admin/settings/payments", label: "Paiements", icon: IconCard },
+      { href: "/admin/settings/organizers", label: "Organisateurs et commission", icon: IconUsers },
       { href: "/admin/settings/email", label: "E-mails", icon: IconMail },
       { href: "/admin/settings/seo", label: "Référencement (SEO)", icon: IconSearch },
+    ],
+  },
+];
+
+const ORGANIZER_GROUPS: Group[] = [
+  { title: "Pilotage", items: [{ href: "/espace", label: "Tableau de bord", icon: IconDashboard, exact: true }] },
+  {
+    title: "Billetterie",
+    items: [
+      { href: "/espace/events", label: "Mes événements", icon: IconCalendar },
+      { href: "/espace/orders", label: "Ventes", icon: IconReceipt },
+      { href: "/espace/checkin", label: "Contrôle d'entrée", icon: IconScan },
+    ],
+  },
+  {
+    title: "Compte",
+    items: [
+      { href: "/espace/payouts", label: "Reversements", icon: IconWallet },
+      { href: "/espace/profile", label: "Mon profil", icon: IconUser },
     ],
   },
 ];
@@ -47,11 +73,13 @@ const GROUPS: { title: string; items: Item[] }[] = [
 type Props = {
   email: string;
   siteName: string;
-  counts: { orders: number };
+  counts: { orders?: number; organizers?: number };
   logout: () => void | Promise<void>;
+  variant?: "admin" | "organizer";
 };
 
-export function AdminSidebar({ email, siteName, counts, logout }: Props) {
+export function AdminSidebar({ email, siteName, counts, logout, variant = "admin" }: Props) {
+  const GROUPS = variant === "organizer" ? ORGANIZER_GROUPS : ADMIN_GROUPS;
   const path = usePathname();
   const [open, setOpen] = useState(false);
 
@@ -65,13 +93,13 @@ export function AdminSidebar({ email, siteName, counts, logout }: Props) {
   }, [open]);
 
   const brand = (
-    <Link href="/admin" className="flex items-center gap-2.5">
+    <Link href={variant === "organizer" ? "/espace" : "/admin"} className="flex items-center gap-2.5">
       <span className="grid h-8 w-8 place-items-center rounded-lg bg-brand text-[15px] font-extrabold text-white">
         {siteName.charAt(0).toUpperCase()}
       </span>
       <span className="leading-tight">
         <span className="block text-[15px] font-bold text-white">{siteName}</span>
-        <span className="block text-[11px] text-slate-400">Espace organisateur</span>
+        <span className="block text-[11px] text-slate-400">{variant === "organizer" ? "Espace organisateur" : "Administration"}</span>
       </span>
     </Link>
   );
@@ -85,7 +113,7 @@ export function AdminSidebar({ email, siteName, counts, logout }: Props) {
             {g.items.map((it) => {
               const active = it.exact ? path === it.href : path.startsWith(it.href);
               const Icon = it.icon;
-              const count = it.count === "orders" ? counts.orders : 0;
+              const count = it.count ? (counts[it.count] ?? 0) : 0;
               return (
                 <li key={it.href}>
                   <Link
@@ -127,7 +155,7 @@ export function AdminSidebar({ email, siteName, counts, logout }: Props) {
         </span>
         <div className="min-w-0 flex-1">
           <p className="truncate text-[12px] font-medium text-white">{email}</p>
-          <p className="text-[11px] text-slate-400">Administrateur</p>
+          <p className="text-[11px] text-slate-400">{variant === "organizer" ? "Organisateur" : "Administrateur"}</p>
         </div>
         <form action={logout}>
           <button aria-label="Se déconnecter" title="Se déconnecter" className="rounded-md p-1.5 text-slate-400 transition hover:bg-white/10 hover:text-white">
@@ -145,7 +173,7 @@ export function AdminSidebar({ email, siteName, counts, logout }: Props) {
         <button onClick={() => setOpen(true)} aria-label="Ouvrir le menu" aria-expanded={open} className="-ml-1 rounded-lg p-2 text-slate-700 hover:bg-slate-100">
           <IconMenu className="h-5 w-5" />
         </button>
-        <Link href="/admin" className="text-[15px] font-bold text-slate-900">
+        <Link href={variant === "organizer" ? "/espace" : "/admin"} className="text-[15px] font-bold text-slate-900">
           {siteName}
         </Link>
         <span className="w-9" />

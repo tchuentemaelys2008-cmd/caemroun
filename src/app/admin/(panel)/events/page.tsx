@@ -11,7 +11,7 @@ import { duplicateEventAction } from "@/app/admin/actions";
 export const metadata = { title: "Événements" };
 
 export default async function EventsPage({ searchParams }: { searchParams: { ok?: string; err?: string } }) {
-  const events = await db.event.findMany({ orderBy: { startsAt: "desc" }, include: { ticketTypes: true, badges: true } });
+  const events = await db.event.findMany({ orderBy: { startsAt: "desc" }, include: { ticketTypes: true, badges: true, organizer: { select: { orgName: true } } } });
   return (
     <div>
       <PageHeader
@@ -54,6 +54,7 @@ export default async function EventsPage({ searchParams }: { searchParams: { ok?
                     </Link>
                     <p className="text-[12px] text-slate-500">
                       {e.venue}, {e.city}
+                      {e.organizer && <> · {e.organizer.orgName}</>}
                     </p>
                     {e.badges.length > 0 && (
                       <div className="mt-1.5 flex flex-wrap gap-1">
@@ -70,7 +71,7 @@ export default async function EventsPage({ searchParams }: { searchParams: { ok?
                     {sold} / {total}
                   </td>
                   <td>
-                    <Pill tone={e.published ? "green" : "gray"}>{e.published ? "Publié" : "Brouillon"}</Pill>
+                    {e.submittedAt && !e.published ? <Pill tone="amber">À valider</Pill> : <Pill tone={e.published ? "green" : "gray"}>{e.published ? "Publié" : "Brouillon"}</Pill>}
                   </td>
                   <td className="whitespace-nowrap text-right text-[13px]">
                     <Link href={`/events/${e.slug}`} target="_blank" className="mr-3 font-medium text-slate-500 hover:text-brand">

@@ -4,6 +4,7 @@ import { SITE_NAME, SITE_URL } from "./env";
 import { fcfa, formatEventDate } from "./format";
 import { mailConfigured, sendMail } from "./mail";
 
+const CONTACT = process.env.CONTACT_EMAIL || "contact@tikafrik.store";
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 /**
@@ -92,7 +93,7 @@ export async function sendOrderTicketsEmail(orderId: string, opts: { force?: boo
       <strong style="color:#374151">À savoir</strong><br>
       • Chaque ticket n'est valable qu'une seule fois : ne partagez pas son QR code.<br>
       • Gardez cet e-mail ou le lien ci-dessus : vous y retrouverez vos tickets à tout moment.<br>
-      • Une question ? Répondez simplement à cet e-mail en indiquant le numéro de commande ${esc(order.ref)}.
+      • Une question ? Écrivez-nous à <a href="mailto:${esc(CONTACT)}" style="color:#DC3330">${esc(CONTACT)}</a> en indiquant le numéro de commande ${esc(order.ref)}.
     </td></tr>
     <tr><td style="background:#F9FAFB;padding:18px 32px;font-size:12px;line-height:1.6;color:#9CA3AF">
       ${esc(SITE_NAME)} · <a href="${SITE_URL}" style="color:#9CA3AF">${esc(SITE_URL.replace(/^https?:\/\//, ""))}</a> ·
@@ -118,6 +119,7 @@ export async function sendOrderTicketsEmail(orderId: string, opts: { force?: boo
     `Voir vos tickets (avec QR codes) : ${link}`,
     ``,
     `Chaque ticket n'est valable qu'une seule fois : ne partagez pas son QR code.`,
+    `Une question ? Écrivez-nous à ${CONTACT} avec le numéro de commande ${order.ref}.`,
   ].join("\n");
 
   await sendMail({

@@ -48,6 +48,10 @@ model Event {
   posterUrl     String?
   seoTitle      String?
   seoDescription String?
+  organizerId   String?
+  organizer     Organizer?   @relation(fields: [organizerId], references: [id], onDelete: Restrict)
+  submittedAt   DateTime?
+  reviewNote    String?
   published     Boolean      @default(false)
   createdAt     DateTime     @default(now())
   updatedAt     DateTime     @updatedAt
@@ -57,6 +61,7 @@ model Event {
   coupons       Coupon[]
 
   @@index([published, startsAt])
+  @@index([organizerId])
 }
 
 model TicketType {
@@ -119,6 +124,8 @@ model Order {
   adminNote     String?
   expiresAt     DateTime
   paidAt        DateTime?
+  commissionRate   Int?
+  commissionAmount Int         @default(0)
   emailSentAt   DateTime?
   createdAt     DateTime    @default(now())
   updatedAt     DateTime    @updatedAt
@@ -189,4 +196,43 @@ model Setting {
   key       String   @id
   value     String
   updatedAt DateTime @updatedAt
+}
+
+enum OrganizerStatus {
+  PENDING
+  ACTIVE
+  SUSPENDED
+}
+
+/// Organisateur tiers : crée un compte, publie ses événements, TikAfrik prend une commission
+model Organizer {
+  id             String          @id @default(cuid())
+  email          String          @unique
+  passwordHash   String
+  name           String
+  orgName        String
+  phone          String
+  payoutMethod   String?
+  payoutNumber   String?
+  commissionRate Int?
+  status         OrganizerStatus @default(PENDING)
+  note           String?
+  createdAt      DateTime        @default(now())
+  events         Event[]
+  payouts        Payout[]
+}
+
+/// Somme reversée à un organisateur (enregistrée à la main dans l'admin)
+model Payout {
+  id          String    @id @default(cuid())
+  organizerId String
+  organizer   Organizer @relation(fields: [organizerId], references: [id], onDelete: Restrict)
+  amount      Int
+  method      String?
+  reference   String?
+  note        String?
+  paidAt      DateTime  @default(now())
+  createdAt   DateTime  @default(now())
+
+  @@index([organizerId])
 }

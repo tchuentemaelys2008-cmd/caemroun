@@ -88,3 +88,7 @@ export const websiteJsonLd = (description: string) => ({
 
 /** Échappe `<` pour pouvoir injecter le JSON-LD dans une balise <script> sans risque. */
 export const jsonLdString = (data: unknown) => JSON.stringify(data).replace(/</g, "\\u003c");
+
+/** Champs Open Graph communs : un `openGraph` défini dans une page remplace celui du layout, il faut donc les répéter. */
+export const OG_DEFAULTS = { siteName: SITE_NAME, locale: "fr_FR" } as const;
+export const OG_SIZE = { width: 1200, height: 630 } as const;

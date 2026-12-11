@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
-import { checkInAction, type CheckinResult } from "@/app/admin/actions";
+import type { CheckinResult } from "@/app/admin/actions";
 
 // Détecteur de QR natif (Chrome / Android). Absent sur certains navigateurs : la saisie manuelle reste disponible.
 type Detector = { detect: (src: CanvasImageSource) => Promise<{ rawValue: string }[]> };
@@ -11,7 +11,7 @@ declare global {
   }
 }
 
-export function CheckinClient() {
+export function CheckinClient({ action }: { action: (code: string) => Promise<CheckinResult> }) {
   const [code, setCode] = useState("");
   const [result, setResult] = useState<CheckinResult | null>(null);
   const [pending, startTransition] = useTransition();
@@ -24,7 +24,7 @@ export function CheckinClient() {
     const v = value.trim();
     if (!v) return;
     startTransition(async () => {
-      setResult(await checkInAction(v));
+      setResult(await action(v));
       setCode("");
     });
   };

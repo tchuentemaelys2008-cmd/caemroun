@@ -6,7 +6,7 @@ import { toPublicBadges } from "@/lib/badges";
 import { formatEventDate } from "@/lib/format";
 import { availability, isBuyable, releaseExpiredOrders, remaining } from "@/lib/orders";
 import { ticketTags } from "@/lib/tags";
-import { eventJsonLd, jsonLdString, truncate, SEO_DESC_MAX } from "@/lib/seo";
+import { eventJsonLd, jsonLdString, truncate, OG_DEFAULTS, OG_SIZE, SEO_DESC_MAX } from "@/lib/seo";
 import { EventView } from "./EventView";
 
 export const dynamic = "force-dynamic";
@@ -25,8 +25,9 @@ export async function generateMetadata({ params }: { params: { slug: string } })
     title,
     description,
     alternates: { canonical: url },
-    openGraph: { type: "website", url, title, description, images: e.posterUrl ? [{ url: e.posterUrl, alt: e.title }] : undefined },
-    twitter: { card: "summary_large_image", title, description, images: e.posterUrl ? [e.posterUrl] : undefined },
+    // image de partage générée : affiche + titre + date + lieu + prix (voir opengraph-image.tsx)
+    openGraph: { ...OG_DEFAULTS, type: "website", url, title, description, images: [{ url: `${url}/opengraph-image`, ...OG_SIZE, alt: e.title }] },
+    twitter: { card: "summary_large_image", title, description, images: [`${url}/opengraph-image`] },
   };
 }
 
